@@ -46,7 +46,7 @@ static void bloqueS3(u16 a, u16 b, const u8 idx[16], u8 out[16][4], bool cuatro)
   c[2][3] = 255; c[3][3] = a > b || cuatro ? 255 : 0; for (int i = 0; i < 16; i++) memcpy(out[i], c[idx[i]], 4);
 }
 static void copiaBloque(Imagen& g, u32 bx, u32 by, u8 b[16][4]) { for (u32 y = 0; y < 4; y++) for (u32 x = 0; x < 4; x++) if (bx + x < g.w && by + y < g.h) memcpy(g.en(bx + x, by + y), b[y * 4 + x], 4); }
-static Imagen dxt(Vista s, u32 w, u32 h, int t) {
+Imagen dxt(Vista s, u32 w, u32 h, int t) {
   Imagen g(w, h); size_t p = 0; for (u32 y = 0; y < h; y += 4) for (u32 x = 0; x < w; x += 4) { u8 al[16]; memset(al, 255, 16);
     if (t == 3) for (int i = 0; i < 16; i++) al[i] = (s.b(p + i / 2) >> (i & 1) * 4 & 15) * 17;
     if (t == 5) { int a = s.b(p), b = s.b(p + 1); u64 q = s.l64(p) >> 16; for (int i = 0; i < 16; i++, q >>= 3) { int k = q & 7; al[i] = k == 0 ? a : k == 1 ? b : a > b ? ((8 - k) * a + (k - 1) * b) / 7 : k == 6 ? 0 : k == 7 ? 255 : ((6 - k) * a + (k - 1) * b) / 5; } }
@@ -136,9 +136,11 @@ static bool clim(Vista v, std::vector<TexNombrada>& o) {
   static const u8 M[14] = {P_L8,P_A8,P_LA4,P_LA8,P_HILO,P_565,P_RGB8,P_5551,P_4444,P_RGBA8,P_ETC1,P_ETC1A4,P_L4,P_A4}; u32 w = v.l16(i + 8), h = v.l16(i + 10), k = f ? v.b(i + 14) : v.l32(i + 12); if (k > 13) throw Error("BCLIM: formato"); if (f && v.b(i + 15) >> 2) throw Error("BFLIM girado, aun no soportado");
   u32 W = 8, H = 8; while (W < w) W *= 2; while (H < h) H *= 2; Imagen g = texPICA(M[k], W, H, v), r(w, h); for (u32 y = 0; y < h; y++) memcpy(r.en(0, y), g.en(0, y), w * 4); r.origen = g.origen; o.push_back({"", std::move(r)}); return true;
 }
+bool leeTPLPS2(Vista, std::vector<TexNombrada>&, std::vector<Txt>&);
+bool leeVita(Vista, std::vector<TexNombrada>&, std::vector<Txt>&);
 bool leeTexturas(Vista v, std::vector<TexNombrada>& o, std::vector<Txt>& av) {
   if (v.n < 32) return false;
   if (v.es(0, "TIM2")) tim2(v, o); else if (v.l32(0) == 0x16 && v.l32(12) == 1 && v.l32(4) <= v.n) txd(v, o, av); else if (v.g32(0) == 0x0020AF30) tpl(v, o); else if (v.es(0, "bres")) bres(v, o, av);
-  else if (v.es(0, "CTPK")) ctpk(v, o); else if (v.es(0, "CGFX")) cgfx(v, o, av); else if (v.es(0, "ctxb")) ctxb(v, o); else if (!clim(v, o)) return false;
+  else if (v.es(0, "CTPK")) ctpk(v, o); else if (v.es(0, "CGFX")) cgfx(v, o, av); else if (v.es(0, "ctxb")) ctxb(v, o); else if (!leeTPLPS2(v, o, av) && !leeVita(v, o, av) && !clim(v, o)) return false;
   return true;
 }
