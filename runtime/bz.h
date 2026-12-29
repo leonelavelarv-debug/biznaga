@@ -29,6 +29,9 @@ void dibuja(uint32_t malla, const Mat& mundo, uint32_t color = 0xFFFFFFFF, uint3
 // Dibujo 2D en coordenadas de 640x480, siempre a resolucion completa aunque baje la escala 3D.
 void cuadro(uint32_t tex, float x, float y, float w, float h, float u0 = 0, float v0 = 0, float u1 = 1, float v1 = 1, uint32_t color = 0xFFFFFFFF);
 void texto(float x, float y, float tam, const char* s, uint32_t color = 0xFFFFFFFF);
+// Tamano de la pantalla original. Con lienzo(960, 544) usas las coordenadas de la Vita y todo se ajusta con franjas.
+// Llamalo antes de camara(): tambien acomoda el 3D.
+void lienzo(float ancho, float alto);
 int medidas(uint32_t tex, int& w, int& h);
 
 int suena(uint32_t audio, float volumen = 1, float paneo = 0, bool repite = false); void calla(int voz); bool sonando(int voz);

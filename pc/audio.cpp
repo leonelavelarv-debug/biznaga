@@ -34,6 +34,7 @@ static bool dspSolo(Vista v, Pcm& p) { // .dsp no tiene firma: se valida cada ca
 static bool wav(Vista v, Pcm& p) { size_t o = 12; u32 n = 0, bits = 0; while (o + 8 <= v.n) { u32 t = v.l32(o + 4); if (v.es(o, "fmt ")) { if (v.l16(o + 8) != 1) return false; n = v.l16(o + 10); p.hz = v.l32(o + 12); bits = v.l16(o + 22); } else if (v.es(o, "data")) { if (bits != 16 || !n || n > 8) return false; t = std::min<size_t>(t, v.n - o - 8); p.can.resize(n); for (u32 i = 0; i < t / 2 / n; i++) for (u32 c = 0; c < n; c++) p.can[c].push_back(v.l16(o + 8 + (i * n + c) * 2)); return true; } o += 8 + (size_t)t + (t & 1); } return false; }
 bool leeAudio(Vista v, Pcm& p) {
   bool ok = false; if (v.n < 48) return false;
+  if (v.es(0, "VAGp") && v.g32(4) >= 0x00020001 && v.g32(4) != 0x00000020 && v.g32(4) >> 16 < 0x10) throw Error("VAG de alta eficiencia (HE-VAG de PS Vita), aun no soportado");
   if (v.es(0, "VAGp")) { p.hz = v.g32(16); p.can.resize(1); vag(v.sub(48, std::min<size_t>(v.g32(12), v.n - 48)), p.can[0]); ok = true; } else if (v.es(0, "RSTM")) ok = rstm(v, p); else if (v.es(0, "CSTM")) ok = cstm(v, p); else if (v.es(0, "CWAV")) ok = cwav(v, p); else if (v.es(0, "RIFF") && v.es(8, "WAVE")) ok = wav(v, p); else ok = dspSolo(v, p);
   if (ok) p.origen = hash(v.p, v.n); return ok && p.hz && !p.can.empty() && !p.can[0].empty();
 }

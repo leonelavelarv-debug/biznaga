@@ -2,7 +2,7 @@
 #include <cstdio>
 #include <cstring>
 static const char* CRUDOS = "dat,cfg,ini,ide,ipl,col,ifp,gxt,scm,zon,txt,csv,xml,json,bmg,msbt,lua,ptx,yaml";
-static void ayuda() { printf(R"(Biznaga 0.2.0: de PS2, GameCube, Wii y 3DS a la RG35XX H
+static void ayuda() { printf(R"(Biznaga 0.3.0: de PS2, GameCube, Wii, 3DS y PS Vita a la RG35XX H
 
   biznaga interfaz [--puerto 8735]
   biznaga analizar  JUEGO [--json reporte.json]
@@ -14,6 +14,7 @@ static void ayuda() { printf(R"(Biznaga 0.2.0: de PS2, GameCube, Wii y 3DS a la 
   biznaga empaquetar CARPETA_CONSOLA --nombre miport --titulo "Mi Port" --salida miport.zip [--datos datos.biz]
 
 JUEGO: ISO/BIN de PS2, ISO de GameCube, carpeta de Wii extraida con Dolphin,
+       carpeta de PS Vita descifrada o .vpk,
 --encima: carpeta con las mismas rutas del juego. Sus archivos sustituyen a los originales y un PNG
        llamado como una textura convertida (models/hud/flecha.png) la reemplaza.
        .3ds/.cci/.cxi/.cia descifrado, o una carpeta con archivos sueltos.

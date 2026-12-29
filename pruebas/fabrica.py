@@ -144,6 +144,42 @@ def cci(fs, cifrado=False):
     n = bytearray(0x4000); n[0x100:0x104] = b'NCSD'; n[0x120:0x124] = S('<I', 0x20); return bytes(n) + bytes(h) + ex + ro + b'\0'*(-len(ro) % 512)
 def png(w, h):
     p = [c + (a,) for c, a in zip(img(w, h), ((255,180,100,0)[i] for i in idx(w, h)))]; r = b''.join(b'\0' + b''.join(bytes(c) for c in p[y*w:(y+1)*w]) for y in range(h)); ch = lambda t, d: S('>I', len(d)) + t + d + S('>I', zlib.crc32(t+d)); return b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', S('>IIBBBBB', w, h, 8, 6, 0, 0, 0)) + ch(b'IDAT', zlib.compress(r)) + ch(b'IEND', b'')
+# ---- PS Vita
+def mor(x, y, w, h):
+    m = min(w, h); k = m.bit_length()-1; r = 0
+    for b in range(k): r |= (y >> b & 1) << 2*b | (x >> b & 1) << 2*b+1
+    return r | ((x if w > h else y) >> k) << 2*k
+def torcida(f, w, h, t):
+    o = bytearray(w*h*t)
+    for y in range(h):
+        for x in range(w): i = mor(x, y, w, h)*t; o[i:i+t] = f(x, y)
+    return bytes(o)
+def gxt(ts, pal=b''):  # ts: (tipo, formato, w, h, datos, paleta)
+    o = 32 + 32*len(ts); inf = b''; dat = b''
+    for ti, f, w, h, d, p in ts: inf += S('<IIiIIIHHHH', o+len(dat), len(d), p, 0, ti, f, w, h, 1, 0); dat += d
+    return b'GXT\0' + S('<7I', 0x10000003, len(ts), o, len(dat)+len(pal), 0, len(pal)//1024, 0) + inf + dat + pal
+def bc1(c): return S('<HHI', r565(c), 0, 0)
+def pv(c): v = 0x8000 | (c[0] >> 3) << 10 | (c[1] >> 3) << 5 | c[2] >> 3; return b'\0'*4 + S('<I', v << 16 | (v & 0xFFFE))
+def dds(w, h): q = idx(w//4, h//4); return b'DDS ' + S('<IIII', 124, 0x1007, h, w) + b'\0'*56 + S('<II', 32, 4) + b'DXT1' + b'\0'*40 + b''.join(bc1(COL[i]) for i in q)
+def sfo(kv):
+    k = b''; d = b''; e = b''
+    for a, b in kv.items(): b = b.encode() + b'\0'; e += S('<HHIII', len(k), 0x204, len(b), len(b)+3 & ~3, len(d)); k += a.encode() + b'\0'; d += b + b'\0'*(-len(b) % 4)
+    k += b'\0'*(-len(k) % 4); return S('<IIIII', 0x46535000, 0x101, 20+len(e), 20+len(e)+len(k), len(kv)) + e + k + d
+def psarc(fs):
+    da = ['\n'.join(fs).encode()] + list(fs.values()); n = len(da); z = []; e = b''; cu = b''; nb = 0; bs = []
+    for d in da:
+        b = [zlib.compress(d[i:i+65536]) for i in range(0, len(d), 65536)]; b = [c if len(c) < len(r) else r for c, r in zip(b, (d[i:i+65536] for i in range(0, len(d), 65536)))]; e += b'\0'*16 + S('>I', nb) + len(d).to_bytes(5, 'big') + b'@@@@@'; z.append(len(cu)); cu += b''.join(b); bs += [len(x) & 65535 for x in b]; nb += len(b)
+    toc = 32 + n*30 + nb*2; out = b''
+    for i in range(n): q = e[i*30:i*30+30]; out += q[:25] + (toc + z[i]).to_bytes(5, 'big')
+    return b'PSAR' + S('>I', 0x10004) + b'zlib' + S('>IIIII', toc, 30, n, 65536, 0) + out + b''.join(S('>H', b) for b in bs) + cu
+def vself(): 
+    cod = S('<H', 0x4770)*500 + b'SceGxm\0UnityEngine\0'; c = zlib.compress(cod); h = bytearray(0x200); h[:4] = b'SCE\0'; h[0x40:0x60] = S('<QQQQ', 0x80, 0xC0, 0, 0x100); h[0x100:0x120] = S('<QQQQ', 0x200, len(c), 2, 2); return bytes(h) + c
+def vita():
+    w, h = 128, 64; g = lambda x, y, w, h: (x >= w//2) + 2*(y >= h//2)
+    a = gxt([(0, 0x0C001000, w, h, torcida(lambda x, y: bytes(COL[g(x,y,w,h)][::-1]) + b'\xff', w, h, 4), -1)])
+    p = b''.join(bytes(c) + b'\xff' for c in COL).ljust(1024, b'\0'); b = gxt([(0x60000000, 0x95000000, 64, 64, bytes(idx(64, 64)), 0)], p)
+    c = gxt([(0, 0x85000000, 64, 128, torcida(lambda x, y: bc1(COL[g(x,y,16,32)]), 16, 32, 8), -1)]); d = gxt([(0, 0x81000000, 64, 64, torcida(lambda x, y: pv(COL[g(x,y,16,16)]), 16, 16, 8), -1)])
+    return {'sce_sys/param.sfo': sfo({'APP_VER': '01.00', 'TITLE': 'Prueba Vita', 'TITLE_ID': 'PCSE99999'}), 'eboot.bin': vself(), 'data/argb.gxt': a, 'data/pal.gxt': b, 'data/bc.gxt': c, 'data/pvr.gxt': d, 'data/todo.psarc': psarc({'/tex/muro.dds': dds(64, 64), '/tex/t.cfg': b'a=1\n'})}
 if __name__ == '__main__':
     D = sys.argv[1]
     def esc(r, d): r = os.path.join(D, r); os.makedirs(os.path.dirname(r), exist_ok=True); open(r, 'wb').write(d)
@@ -159,3 +195,7 @@ if __name__ == '__main__':
     d = tim2(64, 64); d += b'\0'*(-len(d) % 2048); esc('pc/models/v2.img', (b'VER2' + S('<I', 1) + S('<IHH', 1, len(d)//2048, 0) + b'flecha.tm2'.ljust(24, b'\0')).ljust(2048, b'\0') + d)
     pcm = b''.join(S('<h', 9000 if k//20 % 2 else -9000) for k in range(4000)); esc('pc/audio/sfx.sdt', S('<IIIII', 0, 8000, 22050, 0, 0) + S('<IIIII', 8000, 9999999, 22050, 0, 0)); esc('pc/audio/sfx.raw', pcm)
     esc('pc/data/autos.cfg', b'LANDSTAL 1700.0\n'); esc('pc/.git/x.cfg', b'no'); esc('cambios/data/AUTOS.CFG', b'LANDSTAL 900.0\n'); esc('cambios/models/v2.img/flecha.png', png(256, 256)); esc('origen.raw', bytes(i*9 for i in idx(64, 64))); esc('origen.pal', paleta(256, True))
+    import zipfile
+    V = vita(); [esc('vita/PCSE99999/' + r, d) for r, d in V.items()]
+    with zipfile.ZipFile(f'{D}/juego.vpk', 'w', zipfile.ZIP_DEFLATED) as zz: [zz.writestr(r, d) for r, d in V.items()]
+    [esc('vcif/' + r, d) for r, d in V.items()]; esc('vcif/sce_pfs/files.db', b'x')

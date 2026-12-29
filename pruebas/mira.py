@@ -13,3 +13,5 @@ def cuenta(r, m): w, h, p = ppm(f'{sys.argv[1]}/{r}'); n = sum(1 for i in range(
 revisa('ps2_0.ppm', [(32,64),(64,64),(128,128)]); revisa('wii_0.ppm', [(64,32),(64,64),(128,64)]); revisa('n3ds_0.ppm', [(64,64)])
 cuenta('ps2_1.ppm', 8000); cuenta('ps2_2.ppm', 3000)
 revisa('png_0.ppm', [(64,64)], (255,180,100,0))
+revisa('vita_0.ppm', [(64,64),(64,128),(64,64),(64,64),(128,64)]); revisa('juego_0.ppm', [(128,64),(64,64),(64,64),(64,64),(64,128)])
+w, h, p = ppm(sys.argv[1] + '/lienzo.ppm'); fila = [p[(y*w + w//2)*3] > 128 for y in range(h)]; assert (fila.index(True), sum(fila)) in ((58, 363), (59, 362), (58, 362), (59, 363)), (fila.index(True), sum(fila)); print('OK: lienzo de 960x544 centrado con franjas')

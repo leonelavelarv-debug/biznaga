@@ -20,7 +20,8 @@ static Bytes leeSectores(const Fuente& s, u64 off, u64 n) { // BIN de 2352: quit
   for (u64 k = 0; (k + 1) * s.sector <= c.size(); k++) o.insert(o.end(), &c[k * s.sector + s.salto], &c[k * s.sector + s.salto] + 2048);
   u64 d = off % 2048; if (o.size() < d + n) throw Error("imagen truncada"); return Bytes(o.begin() + d, o.begin() + d + n);
 }
-Bytes Fuente::leer(const Ficha& f, u64 max) const { u64 n = std::min(f.tam, max);
+Bytes infla(Vista v, size_t max); Txt sfo(Vista, const char*);
+Bytes Fuente::leer(const Ficha& f, u64 max) const { u64 n = std::min(f.tam, max); if (f.zip) { if (f.tam > (1u << 30)) throw Error("archivo de mas de 1 GB dentro del zip"); Bytes o = infla(lee(imagen, f.off, f.zip), f.tam); if (o.size() != f.tam) throw Error("zip danado en " + f.ruta); o.resize(n); return o; }
   Bytes b = f.disco.empty() ? leeSectores(*this, f.off, n) : lee(f.disco, f.off, n);
   if (b.size() != n) throw Error("la imagen esta truncada en " + f.ruta); return b; }
 const Ficha* Fuente::busca(const Txt& r) const { Txt q = minus(r); for (auto& f : fichas) if (minus(f.ruta) == q) return &f; return nullptr; }
@@ -81,7 +82,7 @@ static bool abre3DS(Fuente& s, Vista v) {
 // Archivos IMG de RenderWare/GTA: el indice va aparte (.dir) o dentro (VER2). Se tratan como una carpeta mas,
 // asi un IMG de varios GB nunca se carga entero.
 static void abreIMG(Fuente& s) {
-  std::vector<Ficha> o; for (auto& f : s.fichas) { if (extension(f.ruta) != "img" || f.tam < 2048) { o.push_back(f); continue; } std::vector<Ficha> h; try {
+  std::vector<Ficha> o; for (auto& f : s.fichas) { if (extension(f.ruta) != "img" || f.zip || f.tam < 2048) { o.push_back(f); continue; } std::vector<Ficha> h; try {
       Ficha c = f; Bytes b = s.leer(c, 8); Vista v(b); bool v2 = v.es(0, "VER2"); size_t paso = 32, ini = 0; if (v2) { u32 n = v.l32(4); if (n > 1000000) throw Error("x"); b = s.leer(c, 8 + (u64)n * 32); ini = 8; } else { const Ficha* d = s.busca(f.ruta.substr(0, f.ruta.size() - 3) + "dir"); if (!d || d->tam % 32 || d->tam > (64u << 20)) throw Error("x"); b = s.leer(*d); } v = Vista(b);
       for (size_t p = ini; p + paso <= v.n; p += paso) { u64 a = v.l32(p) * 2048ull, t = (v2 ? v.l16(p + 4) : v.l32(p + 4)) * 2048ull; Txt n = v.cadena(p + 8, 24); if (n.empty() || n.find('/') != Txt::npos || a > f.tam || t > f.tam - a) throw Error("x"); h.push_back({f.ruta + "/" + n, f.off + a, t, f.disco}); } } catch (Error&) { h.clear(); }
     if (h.empty()) o.push_back(f); else o.insert(o.end(), h.begin(), h.end()); }
@@ -92,6 +93,16 @@ Fuente abrir(const Txt& ruta) { Fuente s = abre(ruta); abreIMG(s); return s; }
 void encima(Fuente& s, const Txt& carpeta) { // archivos que sustituyen o se suman a los del juego
   if (!std::filesystem::is_directory(std::filesystem::u8path(carpeta))) throw Error("no existe la carpeta de cambios: " + carpeta); Fuente c = abrir(carpeta); std::map<Txt, size_t> m; for (size_t i = 0; i < s.fichas.size(); i++) m[minus(s.fichas[i].ruta)] = i; size_t r = 0; for (auto f : c.fichas) { f.cambio = true; auto k = m.find(minus(f.ruta)); if (k == m.end()) s.fichas.push_back(f); else { f.ruta = s.fichas[k->second].ruta; s.fichas[k->second] = f; r++; } } printf("Cambios: %zu archivos (%zu sustituyen a uno del juego)\n", c.fichas.size(), r);
 }
+static void identificaVita(Fuente& s) {
+  const Ficha* f = s.busca("sce_sys/param.sfo"); Txt raiz; if (!f) for (auto& x : s.fichas) { Txt m = minus(x.ruta); size_t p = m.rfind("/sce_sys/param.sfo"); if (p != Txt::npos && p + 18 == m.size()) { f = &x; raiz = x.ruta.substr(0, p + 1); break; } } if (!f) return; Bytes b = s.leer(*f, 1 << 20); Vista v(b); Txt id = sfo(v, "TITLE_ID"); if (id.compare(0, 2, "PC") && id.size() != 9) return; if (!s.busca(raiz + "eboot.bin")) return;
+  s.sistema = "PS Vita"; s.id = id; s.titulo = sfo(v, "TITLE"); s.ejecutable = s.busca(raiz + "eboot.bin")->ruta;
+  for (auto& x : s.fichas) if (minus(x.ruta).find("sce_pfs/files.db") != Txt::npos) throw Error("este juego de PS Vita (" + id + ") sigue cifrado (PFS). Abre su carpeta en VitaShell con \"Open decrypted\", copiala desde ahi y dame esa copia");
+}
+static bool abreZip(Fuente& s) { // VPK de Vita, o cualquier zip con los archivos de un juego
+  u64 t = std::filesystem::file_size(std::filesystem::u8path(s.imagen)); if (t < 22) return false; u64 ini = t > 65557 ? t - 65557 : 0; Bytes c = lee(s.imagen, ini, ~0ull); Vista v(c); size_t p = v.n - 22; while (v.l32(p) != 0x06054b50) if (!p--) return false; u32 n = v.l16(p + 10), dt = v.l32(p + 12), d = v.l32(p + 16); if (d == ~0u || n == 65535) throw Error("zip de mas de 4 GB: descomprimelo y dame la carpeta"); Bytes cd = lee(s.imagen, d, dt); Vista q(cd); size_t o = 0;
+  for (u32 i = 0; i < n; i++) { if (q.l32(o) != 0x02014b50) throw Error("zip danado"); u32 met = q.l16(o + 10), z = q.l32(o + 20), r = q.l32(o + 24), ln = q.l16(o + 28), lo = q.l32(o + 42); q.pide(o + 46, ln); Txt nom((const char*)q.p + o + 46, ln); if (q.l16(o + 8) & 1) throw Error("zip con contrasena"); o += 46 + ln + q.l16(o + 30) + q.l16(o + 32); if (nom.empty() || nom.back() == '/') continue; if (met != 0 && met != 8) throw Error("zip con compresion no soportada"); Bytes h = lee(s.imagen, lo, 30); Vista w(h); if (w.l32(0) != 0x04034b50) throw Error("zip danado"); s.fichas.push_back({nom, (u64)lo + 30 + w.l16(26) + w.l16(28), r, "", false, met == 8 ? z : 0}); }
+  return true;
+}
 static Fuente abre(const Txt& ruta) {
   Fuente s; s.origen = ruta; fs::path r = fs::u8path(ruta); if (!fs::exists(r)) throw Error("no existe: " + ruta);
   if (fs::is_directory(r)) {
@@ -100,7 +111,7 @@ static Fuente abre(const Txt& ruta) {
     for (auto it = fs::recursive_directory_iterator(base, fs::directory_options::skip_permission_denied); it != fs::recursive_directory_iterator(); ++it)
       if (it->is_directory() && it->path().filename().u8string()[0] == '.') it.disable_recursion_pending(); else if (it->is_regular_file()) s.fichas.push_back({fs::relative(it->path(), base).generic_u8string(), 0, it->file_size(), it->path().u8string()});
     std::sort(s.fichas.begin(), s.fichas.end(), [](const Ficha& a, const Ficha& b) { return a.ruta < b.ruta; });
-    if (s.sistema.empty()) identificaPS2(s); if (s.sistema.empty()) s.sistema = "carpeta"; return s;
+    if (s.sistema.empty()) identificaPS2(s); if (s.sistema.empty()) identificaVita(s); if (s.sistema.empty()) s.sistema = "carpeta"; return s;
   }
   s.imagen = ruta; Bytes c = lee(ruta, 0, 0x9400); Vista v(c);
   if (v.es(0, "RVZ\1") || v.es(0, "WIA\1") || v.es(0, "WBFS") || v.es(0, "CISO"))
@@ -110,9 +121,11 @@ static Fuente abre(const Txt& ruta) {
   if (v.n >= 0x440 && v.g32(0x1C) == 0xC2339F3D) { identificaNintendo(s, v); leeFST(s, lee(ruta, v.g32(0x424), v.g32(0x428)), 1);
     Bytes dol = lee(ruta, v.g32(0x420), 0x100); Vista d(dol); u32 fin = 0x100; for (int i = 0; i < 18; i++) fin = std::max(fin, d.g32(i * 4) + d.g32(0x90 + i * 4));
     s.fichas.push_back({"sys/main.dol", v.g32(0x420), fin, ""}); s.ejecutable = "sys/main.dol"; return s; }
+  if (v.es(0, "PK\3\4") && abreZip(s)) { identificaVita(s); if (s.sistema.empty()) s.sistema = "carpeta"; return s; }
+  if (v.n > 4 && !v.b(0) && v.es(1, "PKG")) throw Error("los .pkg van cifrados. Usa la carpeta del juego instalado, copiada con VitaShell (Open decrypted)");
   if (abre3DS(s, v)) return s;
   static const u8 sinc[12] = {0,255,255,255,255,255,255,255,255,255,255,0};
   if (v.n > 16 && !memcmp(v.p, sinc, 12)) { s.sector = 2352; s.salto = v.b(15) == 2 ? 24 : 16; }
-  Bytes pvd = leeSectores(s, 16 * 2048, 2048); Vista p(pvd); if (!p.es(1, "CD001")) throw Error("no reconozco esta imagen (acepto ISO/BIN de PS2, ISO de GameCube, carpeta de Wii y .3ds/.cci/.cia/.cxi descifrado)");
+  Bytes pvd = leeSectores(s, 16 * 2048, 2048); Vista p(pvd); if (!p.es(1, "CD001")) throw Error("no reconozco esta imagen (acepto ISO/BIN de PS2, ISO de GameCube, carpeta de Wii o de PS Vita, .vpk y .3ds/.cci/.cia/.cxi descifrado)");
   s.fichas.clear(); std::set<u32> vistos; recorreISO(s, p.l32(156 + 2), p.l32(156 + 10), "", vistos); identificaPS2(s); if (s.sistema.empty()) s.sistema = "ISO9660"; return s;
 }

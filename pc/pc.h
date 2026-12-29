@@ -37,7 +37,7 @@ struct SubF { std::vector<VertF> v; std::vector<u32> i; Txt textura; u8 color[4]
 typedef std::vector<SubF> MallaF;
 
 // disco.cpp
-struct Ficha { Txt ruta; u64 off, tam; Txt disco; bool cambio = false; };
+struct Ficha { Txt ruta; u64 off, tam; Txt disco; bool cambio = false; u64 zip = 0; }; // zip: bytes comprimidos con deflate
 struct Fuente { Txt sistema, id, titulo, origen, ejecutable; std::vector<Ficha> fichas; u32 sector = 2048, salto = 0; Txt imagen;
   Bytes leer(const Ficha&, u64 max = ~0ull) const; const Ficha* busca(const Txt& ruta) const; };
 Fuente abrir(const Txt& ruta); void encima(Fuente&, const Txt& carpeta);
