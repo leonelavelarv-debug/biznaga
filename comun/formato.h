@@ -10,7 +10,7 @@ typedef int8_t s8; typedef int16_t s16; typedef int32_t s32;
 
 constexpr u32 MAGIA = 0x315A4942; // "BIZ1"
 constexpr u32 VERSION = 1;
-enum Tipo : u32 { T_TEXTURA = 1, T_MALLA = 2, T_AUDIO = 3, T_CRUDO = 4, T_ESCENA = 5 };
+enum Tipo : u32 { T_TEXTURA = 1, T_MALLA = 2, T_AUDIO = 3, T_CRUDO = 4 };
 enum FmtTex : u32 { F_RGBA8 = 0, F_ETC2_RGB = 1, F_ETC2_RGBA = 2 };
 enum BanderaTex : u32 { TX_RECORTE = 1, TX_MEZCLA = 2 }; // alpha todo-o-nada / alpha gradual
 
@@ -25,12 +25,9 @@ struct Entrada {            // ordenadas por `nombre` (hash)
 };
 struct CabMalla { u32 nVert, nIdx, nSub, offVert, offIdx, offSub; float centro[3], escala, radio, escUV; };
 struct Vertice { s16 pos[3]; s16 cero; s8 normal[4]; s16 uv[2]; u8 color[4]; }; // 20 bytes
-struct CabEscena { u32 n, luz; float centro[3], radio; u32 r[2]; }; // luz 0: los colores ya vienen iluminados
-struct Objeto { u64 malla; float m[12]; u32 r[2]; };  // m: 3 filas de 4
 struct SubMalla { u64 textura; u32 ini, n, iniLod, nLod; u8 color[4]; u32 banderas; };
 static_assert(sizeof(Cabecera) == 64, "cab"); static_assert(sizeof(Entrada) == 48, "ent");
 static_assert(sizeof(Vertice) == 20, "vert"); static_assert(sizeof(SubMalla) == 32, "sub");
-static_assert(sizeof(CabEscena) == 32 && sizeof(Objeto) == 64, "escena");
 static_assert(sizeof(CabMalla) == 48, "malla");
 
 // Audio: IMA ADPCM en bloques de BLOQUE_IMA muestras por canal, cada bloque independiente

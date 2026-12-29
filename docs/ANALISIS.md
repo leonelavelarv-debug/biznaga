@@ -19,19 +19,3 @@
 ## Diferencias de hardware
 
 La PSP usa texturas con paleta y memoria de video aparte. La RG35XX H (Allwinner H700: 4 Cortex-A53, Mali-G31, 1 GB, 640x480) comparte la RAM y su GPU trabaja por mosaicos. Por eso aquí se usa ETC2 en vez de paletas, se evita `discard` salvo en rejas y hojas, y se invalida la profundidad al terminar el cuadro.
-
-# Qué se aprendió de st1x51/re3psp_files
-
-Es otro port de GTA III a PSP. Este repositorio trae un ejecutable ya compilado, un módulo de kernel y archivos para copiar sobre el juego; la herramienta Re3PSPTools se descarga aparte y no se analizó. No incluye código fuente ni una licencia.
-
-| Lo que hace | En Biznaga |
-|---|---|
-| "Start Repack": un botón convierte todo el juego | `biznaga todo` y el botón **Hacer todo** |
-| Sus archivos se copian encima del juego antes de convertir | `--encima CARPETA`, sin tocar tu copia original |
-| Fuentes y textos por idioma | fuentes y HUD conservan su resolución; los textos pasan con `bz::datos()` |
-| Trae guiones y tablas propios (`.scm`, `.cfg`) | tipo de recurso "datos" |
-| Busca su música en AT3, el formato del hardware de la PSP | IMA ADPCM, barato en el Cortex-A53; entrada con ffmpeg |
-| Lee `gta3.dir` / IMG | lector IMG por rangos, sin cargar el archivo entero |
-| Juegos de iconos para cada mando | se reemplazan con PNG en `--encima` |
-
-Sus 14 TXD sirvieron como primera prueba con archivos reales: 380 texturas convertidas sin avisos. Contienen arte de GTA III, así que **no se incluyen** en este proyecto.

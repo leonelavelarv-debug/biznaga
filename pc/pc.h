@@ -37,10 +37,10 @@ struct SubF { std::vector<VertF> v; std::vector<u32> i; Txt textura; u8 color[4]
 typedef std::vector<SubF> MallaF;
 
 // disco.cpp
-struct Ficha { Txt ruta; u64 off, tam; Txt disco; bool cambio = false; u64 zip = 0; }; // zip: bytes comprimidos con deflate
+struct Ficha { Txt ruta; u64 off, tam; Txt disco; };
 struct Fuente { Txt sistema, id, titulo, origen, ejecutable; std::vector<Ficha> fichas; u32 sector = 2048, salto = 0; Txt imagen;
   Bytes leer(const Ficha&, u64 max = ~0ull) const; const Ficha* busca(const Txt& ruta) const; };
-Fuente abrir(const Txt& ruta); void encima(Fuente&, const Txt& carpeta);
+Fuente abrir(const Txt& ruta);
 Bytes leerDisco(const Txt& ruta); void escribir(const Txt& ruta, const Bytes&);
 Txt minus(Txt); Txt extension(const Txt&);
 // contenedores.cpp
@@ -57,10 +57,6 @@ bool pareceBTI(Vista);
 // etc2.cpp
 Bytes codificaETC2(const Imagen&, bool alfa);
 Imagen aPotencia(const Imagen&, u32 max); Imagen mitad(const Imagen&, bool recorte);
-// re4.cpp
-struct ObjRE4 { u32 bin = 0, tpl = 0; bool comun = false; float m[12] = {}; };
-struct SalaRE4 { std::vector<ObjRE4> obj; u32 nb = 0, nt = 0; std::vector<Vista> bins, tpls; };
-bool abreRE4(Vista, std::vector<Pieza>&); bool leeBINRE4(Vista, const Txt& texturas, MallaF&); bool leeSMDRE4(Vista, SalaRE4&);
 // malla.cpp
 bool leeDFF(Vista, MallaF&, std::vector<Txt>& avisos); bool leeOBJ(Vista, const Txt& mtl, MallaF&);
 Bytes cocinaMalla(const MallaF&, const Txt& prefijo, Entrada&);
@@ -72,8 +68,7 @@ int analizar(const Fuente&, const Txt& salidaJson);
 struct Paquete { struct E { Entrada e; Txt nombre; Bytes d; }; std::vector<E> es; void escribe(const Txt& ruta); };
 struct Perfil { const char* nombre; u32 texMax; u32 hzMax; bool lod; };
 extern const Perfil PERFILES[3];
-int cocinar(const Fuente&, const Txt& salida, const Perfil&, int hilos, const Txt& crudos);
-bool conFFmpeg(const Bytes&, const Txt& ext, Pcm&); // externo.cpp: MP3, OGG, ADX, AT3... si ffmpeg esta instalado
+int cocinar(const Fuente&, const Txt& salida, const Perfil&, int hilos);
 int listar(const Txt& ruta);
 // paquete.cpp
 int empaquetar(const Txt& carpetaBin, const Txt& nombre, const Txt& titulo, const Txt& salida, const Txt& datos);
