@@ -62,7 +62,7 @@ bool abreContenedor(Vista v, std::vector<Pieza>& o) {
   if (v.n < 32) return false;
   if (v.g32(0) == 0x55AA382D) { u8arc(v, o); return true; } if (v.es(0, "RARC")) { rarc(v, o); return true; } if (v.es(0, "AFS\0") && v.b(3) == 0) { afs(v, o); return true; }
   if (v.es(0, "SARC")) { sarc(v, o); return true; } if (v.es(0, "darc")) { darc(v, o); return true; } if (v.es(0, "CRAG")) { garc(v, o); return true; }
-  return abrePSARC(v, o);
+  return abrePSARC(v, o) || abreRE4(v, o);
 }
 void extraeIncrustados(Vista v, std::vector<Pieza>& o) {
   char q[32]; for (size_t i = 0; i + 64 < v.n; i += 4) { if (v.p[i] != 'T' && v.p[i] != 'V' && v.p[i] != 'Y') continue; size_t t = 0; const char* ext = "";

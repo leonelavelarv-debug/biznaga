@@ -32,7 +32,7 @@ Copia el zip a `PortMaster/autoinstall/` y, ya instalado, `datos.biz` a `ports/m
 
 | Consola | Entrada | Texturas | Mallas | Audio |
 |---|---|---|---|---|
-| PS2 | ISO, BIN | TIM2, TXD | DFF genérico | VAG |
+| PS2 | ISO, BIN | TIM2, TXD, TPL de RE4 | DFF genérico, BIN y salas SMD de RE4 | VAG |
 | GameCube | ISO | TPL, BTI | por OBJ | DSP, BRSTM |
 | Wii | carpeta de Dolphin | TPL, BTI, BRRES | por OBJ | DSP, BRSTM |
 | 3DS | .3ds .cci .cxi .cia descifrado | CTPK, CGFX, CTXB, BCLIM, BFLIM | por OBJ | BCSTM, BCWAV |
@@ -61,11 +61,11 @@ Los archivos pequeños que necesita la lógica (`cfg`, `dat`, `gxt`, `scm`, `col
 
 ## Controles del visor
 
-L1/R1 modo · izquierda/derecha elegir · arriba/abajo cantidad de objetos · A tocar audio · L1+R1+Select contador · Select+Start salir. Ajustes en `biznaga.ini`.
+L1/R1 modo (texturas, malla, carga, audio, sala) · en Sala: stick izquierdo camina, derecho mira, L2/R2 baja y sube · izquierda/derecha elegir · arriba/abajo cantidad de objetos · A tocar audio · L1+R1+Select contador · Select+Start salir. Ajustes en `biznaga.ini`.
 
 ## Pruebas
 
-`pruebas/prueba.sh` fabrica juegos falsos de las cinco consolas, los convierte, los dibuja y compara los colores. También daña 300 archivos al azar para comprobar que el convertidor no truene.
+`pruebas/prueba.sh` fabrica juegos falsos de las cinco consolas, uno con la estructura de Resident Evil 4,, los convierte, los dibuja y compara los colores. También daña 300 archivos al azar para comprobar que el convertidor no truene.
 
 ## Licencia
 

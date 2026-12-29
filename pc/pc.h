@@ -57,6 +57,10 @@ bool pareceBTI(Vista);
 // etc2.cpp
 Bytes codificaETC2(const Imagen&, bool alfa);
 Imagen aPotencia(const Imagen&, u32 max); Imagen mitad(const Imagen&, bool recorte);
+// re4.cpp
+struct ObjRE4 { u32 bin = 0, tpl = 0; bool comun = false; float m[12] = {}; };
+struct SalaRE4 { std::vector<ObjRE4> obj; u32 nb = 0, nt = 0; std::vector<Vista> bins, tpls; };
+bool abreRE4(Vista, std::vector<Pieza>&); bool leeBINRE4(Vista, const Txt& texturas, MallaF&); bool leeSMDRE4(Vista, SalaRE4&);
 // malla.cpp
 bool leeDFF(Vista, MallaF&, std::vector<Txt>& avisos); bool leeOBJ(Vista, const Txt& mtl, MallaF&);
 Bytes cocinaMalla(const MallaF&, const Txt& prefijo, Entrada&);

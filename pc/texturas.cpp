@@ -136,10 +136,11 @@ static bool clim(Vista v, std::vector<TexNombrada>& o) {
   static const u8 M[14] = {P_L8,P_A8,P_LA4,P_LA8,P_HILO,P_565,P_RGB8,P_5551,P_4444,P_RGBA8,P_ETC1,P_ETC1A4,P_L4,P_A4}; u32 w = v.l16(i + 8), h = v.l16(i + 10), k = f ? v.b(i + 14) : v.l32(i + 12); if (k > 13) throw Error("BCLIM: formato"); if (f && v.b(i + 15) >> 2) throw Error("BFLIM girado, aun no soportado");
   u32 W = 8, H = 8; while (W < w) W *= 2; while (H < h) H *= 2; Imagen g = texPICA(M[k], W, H, v), r(w, h); for (u32 y = 0; y < h; y++) memcpy(r.en(0, y), g.en(0, y), w * 4); r.origen = g.origen; o.push_back({"", std::move(r)}); return true;
 }
+bool leeTPLPS2(Vista, std::vector<TexNombrada>&, std::vector<Txt>&);
 bool leeVita(Vista, std::vector<TexNombrada>&, std::vector<Txt>&);
 bool leeTexturas(Vista v, std::vector<TexNombrada>& o, std::vector<Txt>& av) {
   if (v.n < 32) return false;
   if (v.es(0, "TIM2")) tim2(v, o); else if (v.l32(0) == 0x16 && v.l32(12) == 1 && v.l32(4) <= v.n) txd(v, o, av); else if (v.g32(0) == 0x0020AF30) tpl(v, o); else if (v.es(0, "bres")) bres(v, o, av);
-  else if (v.es(0, "CTPK")) ctpk(v, o); else if (v.es(0, "CGFX")) cgfx(v, o, av); else if (v.es(0, "ctxb")) ctxb(v, o); else if (!leeVita(v, o, av) && !clim(v, o)) return false;
+  else if (v.es(0, "CTPK")) ctpk(v, o); else if (v.es(0, "CGFX")) cgfx(v, o, av); else if (v.es(0, "ctxb")) ctxb(v, o); else if (!leeTPLPS2(v, o, av) && !leeVita(v, o, av) && !clim(v, o)) return false;
   return true;
 }

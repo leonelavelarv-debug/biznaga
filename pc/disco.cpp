@@ -88,8 +88,18 @@ static void abreIMG(Fuente& s) {
     if (h.empty()) o.push_back(f); else o.insert(o.end(), h.begin(), h.end()); }
   s.fichas = o;
 }
+// AFS por rangos: BIO4DAT.AFS de RE4 pasa de 1 GB. Los nombres vienen al final o, en RE4, en el primer archivo.
+static void abreAFS(Fuente& s) {
+  std::vector<Ficha> o; for (auto& f : s.fichas) { if (extension(f.ruta) != "afs" || f.zip || f.tam < 64) { o.push_back(f); continue; } std::vector<Ficha> h; try {
+      auto rango = [&](u64 a, u64 t) { if (a > f.tam || t > f.tam - a) throw Error("x"); Ficha g = f; g.off += a; g.tam = t; return s.leer(g); }; Bytes c = rango(0, 8); Vista v(c); if (!v.es(0, "AFS")) throw Error("x"); u32 n = v.l32(4); if (!n || n > 65536) throw Error("x"); Bytes b = rango(8, std::min<u64>(f.tam - 8, n * 8ull + 8)); v = Vista(b); std::vector<Txt> nom(n);
+      if (v.n >= n * 8ull + 8) { u32 to = v.l32(n * 8), tt = v.l32(n * 8 + 4); if (to && tt >= n * 48ull && (u64)to + n * 48ull <= f.tam) { Bytes d = rango(to, n * 48ull); Vista w(d); for (u32 i = 0; i < n; i++) nom[i] = w.cadena(i * 48, 32); } }
+      if (nom[0].empty() && v.l32(4) < (1u << 20)) { Bytes d = rango(v.l32(0), v.l32(4)); std::vector<Txt> l(1); bool texto = true; size_t lim = 0; for (u8 x : d) { if (lim >= n) break; if (x == '\n') { l.push_back(""); lim++; } else if (x != '\r') { if (x < 32 || x > 126) { texto = lim > 1; break; } l.back() += (char)x; } } if (texto && l.size() > 1) for (u32 i = 0; i < n && i < l.size(); i++) nom[i] = l[i]; }
+      std::set<Txt> vistos; for (u32 i = 0; i < n; i++) { u32 a = v.l32(i * 8), t = v.l32(i * 8 + 4); if (!t) continue; if (a > f.tam || t > f.tam - a) throw Error("x"); Txt q = nom[i]; for (char& x : q) if (x == '\\') x = '/'; while (!q.empty() && q[0] == '/') q.erase(0, 1); char z[16]; snprintf(z, sizeof z, "%05u", i); if (q.empty() || ("/" + q + "/").find("/../") != Txt::npos) q = Txt(z) + ".bin"; else if (!vistos.insert(minus(q)).second) q = Txt(z) + "_" + q; h.push_back({f.ruta + "/" + q, f.off + a, t, f.disco}); } } catch (Error&) { h.clear(); }
+    if (h.empty()) o.push_back(f); else o.insert(o.end(), h.begin(), h.end()); }
+  s.fichas = o;
+}
 static Fuente abre(const Txt& ruta);
-Fuente abrir(const Txt& ruta) { Fuente s = abre(ruta); abreIMG(s); return s; }
+Fuente abrir(const Txt& ruta) { Fuente s = abre(ruta); abreIMG(s); abreAFS(s); return s; }
 void encima(Fuente& s, const Txt& carpeta) { // archivos que sustituyen o se suman a los del juego
   if (!std::filesystem::is_directory(std::filesystem::u8path(carpeta))) throw Error("no existe la carpeta de cambios: " + carpeta); Fuente c = abrir(carpeta); std::map<Txt, size_t> m; for (size_t i = 0; i < s.fichas.size(); i++) m[minus(s.fichas[i].ruta)] = i; size_t r = 0; for (auto f : c.fichas) { f.cambio = true; auto k = m.find(minus(f.ruta)); if (k == m.end()) s.fichas.push_back(f); else { f.ruta = s.fichas[k->second].ruta; s.fichas[k->second] = f; r++; } } printf("Cambios: %zu archivos (%zu sustituyen a uno del juego)\n", c.fichas.size(), r);
 }

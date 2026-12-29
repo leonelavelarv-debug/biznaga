@@ -2,7 +2,7 @@
 #include <cstdio>
 #include <cstring>
 static const char* CRUDOS = "dat,cfg,ini,ide,ipl,col,ifp,gxt,scm,zon,txt,csv,xml,json,bmg,msbt,lua,ptx,yaml";
-static void ayuda() { printf(R"(Biznaga 0.3.0: de PS2, GameCube, Wii, 3DS y PS Vita a la RG35XX H
+static void ayuda() { printf(R"(Biznaga 0.4.0: de PS2, GameCube, Wii, 3DS y PS Vita a la RG35XX H
 
   biznaga interfaz [--puerto 8735]
   biznaga analizar  JUEGO [--json reporte.json]

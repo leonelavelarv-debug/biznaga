@@ -180,10 +180,50 @@ def vita():
     p = b''.join(bytes(c) + b'\xff' for c in COL).ljust(1024, b'\0'); b = gxt([(0x60000000, 0x95000000, 64, 64, bytes(idx(64, 64)), 0)], p)
     c = gxt([(0, 0x85000000, 64, 128, torcida(lambda x, y: bc1(COL[g(x,y,16,32)]), 16, 32, 8), -1)]); d = gxt([(0, 0x81000000, 64, 64, torcida(lambda x, y: pv(COL[g(x,y,16,16)]), 16, 16, 8), -1)])
     return {'sce_sys/param.sfo': sfo({'APP_VER': '01.00', 'TITLE': 'Prueba Vita', 'TITLE_ID': 'PCSE99999'}), 'eboot.bin': vself(), 'data/argb.gxt': a, 'data/pal.gxt': b, 'data/bc.gxt': c, 'data/pvr.gxt': d, 'data/todo.psarc': psarc({'/tex/muro.dds': dds(64, 64), '/tex/t.cfg': b'a=1\n'})}
+# ---- Resident Evil 4 de PS2 (datos inventados, estructura real)
+def tpl2(ts):  # (w, h, formato, banderas, indices)
+    c = 16; p = c + 48*len(ts); cab = b''; dat = b''
+    for w, h, f, m, im in ts:
+        pal = paleta(256, True) if f == 9 else b''.join(bytes(x) + b'\x80' for x in COL + [(0,0,0)]*4).ljust(0x80, b'\0'); a = p + len(dat)
+        cab += S('<8HIIQIIQ', w, h, f, m, 0, 0, 0, 0, 0, 0, 0, a, a+len(im), 0); dat += im + pal
+    return S('<IIII', 0x0020AF30, len(ts), 16, 0) + cab + dat
+def cuatro(w, h): i = idx(w, h); return bytes(i[k] | i[k+1] << 4 for k in range(0, w*h, 2))
+def bin4(tex, lado, color=None):  # cuadro vertical en una tira de 4; con color (sala) o con pesos (personaje)
+    V = [(0,0,0,0),(lado,0,256,0),(0,lado,0,256),(lado,lado,256,256)]; d = b''; esc = .5
+    for i, (x, y, u, v) in enumerate(V):
+        c = 1 if i < 2 else 0; p = S('<3h', int(x/esc), int(-y/esc), 0)
+        d += (p + S('<H', 0) + S('<2h', u, v) + S('<2H', 1, c) + S('<3h', *color[:3]) + S('<H', color[3]) if color else p + S('<H', 0) + S('<3h', 0, 0, 100) + S('<H', c) + S('<2h', u, v) + S('<2H', 1, 0))
+    qw = len(d)//16; seg = (b'' if color else bytes([2]) + b'\0'*11 + bytes([0, 0, 2, 0]) + b'\0'*32) + b'\0'*12 + b'\1\0\0\0' + bytes([4]) + b'\0'*11 + S('<f', esc) + bytes([qw]) + b'\0'*15 + d
+    mat = bytes([0, tex]) + b'\0'*10 + S('<I', 0x60); nodo = S('<HBB', 0, 0, 1) + b'\0'*12
+    return (S('<HHIBBHI', 0x30, 1, 0x50, 0, 0, 1, 0x50) + b'\xcd'*8 + S('<I', 0x20030818)).ljust(0x50, b'\0') + mat + nodo + seg
+def smd4():
+    bs = [bin4(0, 100, (128,128,128,128)), bin4(1, 100, (128,128,128,128))]; ts = [tpl2([(64,64,9,2,swizzle8(bytes(i*9 for i in idx(64,64)),64,64)), (32,32,8,0,cuatro(32,32))])]
+    ob = [((-120,50,0), (0,0,0), 0), ((20,50,0), (0,0,0), 1), ((50,-60,0), (0,0,math.pi/2), 0), ((0,0,0), (0,0,0), 7)]; li = b''
+    for k, (p, a, b) in enumerate(ob): li += S('<12f', *p, 1, *a, 1, 1, 1, 1, 1) + bytes([b, 0, 255, 0xFF if b == 7 else 0xFE]) + b'\0'*4 + S('<I', 0) + b'\0'*4
+    def tabla(v):
+        c = 4*len(v)+15 & ~15; o = b''; r = b''
+        for x in v: x += b'\0'*(-len(x) % 16); o += S('<I', c+len(r)); r += x
+        return o.ljust(c, b'\0') + r
+    B = tabla(bs); T = tabla(ts); i = 16+len(li); return S('<HHIII', 0x40, len(ob), i, i+len(B), 0) + li + B + T
+def dat4(fs):
+    n = len(fs); p = 16+n*8+31 & ~31; o = b''; x = b''; d = b''
+    for e, b in fs: o += S('<I', p+len(d)); x += e.encode().ljust(4, b'\0'); d += b + b'\0'*(-len(b) % 32)
+    return (S('<I', n) + b'\0'*12 + o + x).ljust(p, b'\0') + d
+def das4(ps):
+    c = 0x400; h = b''; d = b''
+    for t, b in ps: h += S('<8I', t, len(b), 0, c+len(d), 0, 0, 0, 0); d += b + b'\0'*(-len(b) % 32)
+    return (h + b'\xff'*32).ljust(c, b'\0') + d
+def afs4(fs):
+    nom = ''.join(n + '\r\n' for n in ['AFSLIST'] + list(fs)).encode() + S('<I', 0); da = [nom] + list(fs.values()); p = 2048; e = b''; d = b''
+    for b in da: e += S('<II', p+len(d), len(b)); d += b + b'\0'*(-len(b) % 2048)
+    return (b'AFS\0' + S('<I', len(da)) + e).ljust(2048, b'\0') + d
+def re4():
+    pj = dat4([('BIN', bin4(1, 50)), ('TPL', tpl2([(32,32,8,0,cuatro(32,32))]*2)), ('FCV', b'anim'*20)])
+    return iso({'SYSTEM.CNF': b'BOOT2 = cdrom0:\\SLES_537.02;1\r\nVER = 1.00\r\n', 'SLES_537.02': elf(), 'BIO4DAT.AFS': afs4({'ST1\\R100.DAT': das4([(0, dat4([('SMD', smd4()), ('LIT', b'luz '*8)])), (1, b'hdhd'*8)]), 'PL\\PL00.DAS': das4([(4, das4([(0, pj)]))])})})
 if __name__ == '__main__':
     D = sys.argv[1]
     def esc(r, d): r = os.path.join(D, r); os.makedirs(os.path.dirname(r), exist_ok=True); open(r, 'wb').write(d)
-    esc('ps2.iso', iso({'SYSTEM.CNF': b'BOOT2 = cdrom0:\\SLUS_999.99;1\r\nVER = 1.00\r\n', 'SLUS_999.99': elf(), 'DATA/toro.txd': txd_ps2('piel', 128, 128), 'DATA/toro.dff': dff('piel', 32), 'DATA/hud.tm2': tim2(64, 64), 'DATA/tono.vag': vag(), 'DATA/todo.pak': b'XPAK'*8 + tim2(32, 64) + b'\0'*20 + vag(20)}))
+    esc('re4.iso', re4()); esc('ps2.iso', iso({'SYSTEM.CNF': b'BOOT2 = cdrom0:\\SLUS_999.99;1\r\nVER = 1.00\r\n', 'SLUS_999.99': elf(), 'DATA/toro.txd': txd_ps2('piel', 128, 128), 'DATA/toro.dff': dff('piel', 32), 'DATA/hud.tm2': tim2(64, 64), 'DATA/tono.vag': vag(), 'DATA/todo.pak': b'XPAK'*8 + tim2(32, 64) + b'\0'*20 + vag(20)}))
     c8, pal = ci8(64, 32); arc = yaz0(u8arc({'a_cmpr.tpl': tpl(14, 64, 64, cmpr(64, 64)), 'b_ci8.tpl': tpl(9, 64, 32, c8, pal), 'c.brres': brres('muro', 128, 64)}))
     esc('wii/DATA/sys/boot.bin', boot('RTSE01', 'Prueba Wii', True)); esc('wii/DATA/sys/main.dol', dol()); esc('wii/DATA/files/nivel.szs', arc); esc('wii/DATA/files/tono.dsp', dsp())
     esc('gc.iso', gcm({'x.tpl': tpl(14, 64, 64, cmpr(64, 64)), 'tono.dsp': dsp(), 'nivel.szs': arc})); esc('ci8.pal', pal); esc('ci8.raw', c8)
