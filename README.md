@@ -12,7 +12,13 @@ sudo apt install -y cmake g++ g++-aarch64-linux-gnu
 salida/biznaga interfaz          # abre http://localhost:8735
 ```
 
-O por comandos:
+Todo en un paso (analiza, convierte y empaqueta):
+
+```bash
+salida/biznaga todo /mnt/c/juegos/SOUP01 --nombre miport --titulo "Mi Port"
+```
+
+Paso por paso:
 
 ```bash
 salida/biznaga analizar /mnt/c/juegos/SOUP01
@@ -31,9 +37,24 @@ Copia el zip a `PortMaster/autoinstall/` y, ya instalado, `datos.biz` a `ports/m
 | Wii | carpeta de Dolphin | TPL, BTI, BRRES | por OBJ | DSP, BRSTM |
 | 3DS | .3ds .cci .cxi .cia descifrado | CTPK, CGFX, CTXB, BCLIM, BFLIM | por OBJ | BCSTM, BCWAV |
 
-Abre Yaz0, LZ10, LZ11, U8, RARC, AFS, SARC, DARC y GARC. También busca TIM2, VAG y Yaz0 dentro de paquetes propios del juego.
+También acepta carpetas de juegos de PC con RenderWare (TXD, DFF, IMG/DIR, SDT/RAW).
 
-**Todavía no:** mallas nativas de PS2 (VIF), BMD, MDL0 y BCH; animaciones; videos; TXD de GameCube; ADX.
+Abre Yaz0, LZ10, LZ11, U8, RARC, AFS, SARC, DARC, GARC e IMG (con `.dir` o VER2). También busca TIM2, VAG y Yaz0 dentro de paquetes propios del juego.
+
+**Todavía no:** mallas nativas de PS2 (VIF), BMD, MDL0 y BCH; animaciones; videos; TXD de GameCube.
+
+MP3, OGG, ADX y AT3 se convierten si tienes ffmpeg (`sudo apt install -y ffmpeg`).
+
+## Traducciones y texturas propias
+
+Haz una carpeta con las mismas rutas del juego y pásala con `--encima`:
+
+- Un archivo con la misma ruta sustituye al original.
+- Un PNG llamado como una textura convertida la reemplaza: `models/fonts.txd` con textura `font1` se cambia con `models/fonts/font1.png`. Usa `listar` para ver los nombres.
+
+## Tablas, textos y guiones
+
+Los archivos pequeños que necesita la lógica (`cfg`, `dat`, `gxt`, `scm`, `col`...) pasan tal cual y se leen con `bz::datos()`. Cambia la lista con `--crudos ext,ext`, `todo` o `ninguno`.
 
 ## Controles del visor
 

@@ -21,7 +21,7 @@ static Bytes leeSectores(const Fuente& s, u64 off, u64 n) { // BIN de 2352: quit
   u64 d = off % 2048; if (o.size() < d + n) throw Error("imagen truncada"); return Bytes(o.begin() + d, o.begin() + d + n);
 }
 Bytes Fuente::leer(const Ficha& f, u64 max) const { u64 n = std::min(f.tam, max);
-  Bytes b = f.disco.empty() ? leeSectores(*this, f.off, n) : lee(f.disco, 0, n);
+  Bytes b = f.disco.empty() ? leeSectores(*this, f.off, n) : lee(f.disco, f.off, n);
   if (b.size() != n) throw Error("la imagen esta truncada en " + f.ruta); return b; }
 const Ficha* Fuente::busca(const Txt& r) const { Txt q = minus(r); for (auto& f : fichas) if (minus(f.ruta) == q) return &f; return nullptr; }
 
@@ -78,13 +78,27 @@ static bool abre3DS(Fuente& s, Vista v) {
   if (v.n > 0x2020 && v.l32(0) == 0x2020 && v.l32(8) == 0xA00) { auto r = [](u64 x) { return (x + 63) & ~63ull; }; ncch(s, r(0x2020) + r(v.l32(8)) + r(v.l32(12)) + r(v.l32(16))); return true; }
   return false;
 }
-Fuente abrir(const Txt& ruta) {
+// Archivos IMG de RenderWare/GTA: el indice va aparte (.dir) o dentro (VER2). Se tratan como una carpeta mas,
+// asi un IMG de varios GB nunca se carga entero.
+static void abreIMG(Fuente& s) {
+  std::vector<Ficha> o; for (auto& f : s.fichas) { if (extension(f.ruta) != "img" || f.tam < 2048) { o.push_back(f); continue; } std::vector<Ficha> h; try {
+      Ficha c = f; Bytes b = s.leer(c, 8); Vista v(b); bool v2 = v.es(0, "VER2"); size_t paso = 32, ini = 0; if (v2) { u32 n = v.l32(4); if (n > 1000000) throw Error("x"); b = s.leer(c, 8 + (u64)n * 32); ini = 8; } else { const Ficha* d = s.busca(f.ruta.substr(0, f.ruta.size() - 3) + "dir"); if (!d || d->tam % 32 || d->tam > (64u << 20)) throw Error("x"); b = s.leer(*d); } v = Vista(b);
+      for (size_t p = ini; p + paso <= v.n; p += paso) { u64 a = v.l32(p) * 2048ull, t = (v2 ? v.l16(p + 4) : v.l32(p + 4)) * 2048ull; Txt n = v.cadena(p + 8, 24); if (n.empty() || n.find('/') != Txt::npos || a > f.tam || t > f.tam - a) throw Error("x"); h.push_back({f.ruta + "/" + n, f.off + a, t, f.disco}); } } catch (Error&) { h.clear(); }
+    if (h.empty()) o.push_back(f); else o.insert(o.end(), h.begin(), h.end()); }
+  s.fichas = o;
+}
+static Fuente abre(const Txt& ruta);
+Fuente abrir(const Txt& ruta) { Fuente s = abre(ruta); abreIMG(s); return s; }
+void encima(Fuente& s, const Txt& carpeta) { // archivos que sustituyen o se suman a los del juego
+  if (!std::filesystem::is_directory(std::filesystem::u8path(carpeta))) throw Error("no existe la carpeta de cambios: " + carpeta); Fuente c = abrir(carpeta); std::map<Txt, size_t> m; for (size_t i = 0; i < s.fichas.size(); i++) m[minus(s.fichas[i].ruta)] = i; size_t r = 0; for (auto f : c.fichas) { f.cambio = true; auto k = m.find(minus(f.ruta)); if (k == m.end()) s.fichas.push_back(f); else { f.ruta = s.fichas[k->second].ruta; s.fichas[k->second] = f; r++; } } printf("Cambios: %zu archivos (%zu sustituyen a uno del juego)\n", c.fichas.size(), r);
+}
+static Fuente abre(const Txt& ruta) {
   Fuente s; s.origen = ruta; fs::path r = fs::u8path(ruta); if (!fs::exists(r)) throw Error("no existe: " + ruta);
   if (fs::is_directory(r)) {
     fs::path base = r; for (auto c : {r, r / "DATA"}) if (fs::exists(c / "sys" / "boot.bin")) {
       Bytes b = leerDisco((c / "sys" / "boot.bin").u8string()); identificaNintendo(s, b); base = c; s.ejecutable = "sys/main.dol"; }
     for (auto it = fs::recursive_directory_iterator(base, fs::directory_options::skip_permission_denied); it != fs::recursive_directory_iterator(); ++it)
-      if (it->is_regular_file()) s.fichas.push_back({fs::relative(it->path(), base).generic_u8string(), 0, it->file_size(), it->path().u8string()});
+      if (it->is_directory() && it->path().filename().u8string()[0] == '.') it.disable_recursion_pending(); else if (it->is_regular_file()) s.fichas.push_back({fs::relative(it->path(), base).generic_u8string(), 0, it->file_size(), it->path().u8string()});
     std::sort(s.fichas.begin(), s.fichas.end(), [](const Ficha& a, const Ficha& b) { return a.ruta < b.ruta; });
     if (s.sistema.empty()) identificaPS2(s); if (s.sistema.empty()) s.sistema = "carpeta"; return s;
   }

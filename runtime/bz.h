@@ -18,6 +18,8 @@ uint32_t recurso(const char* nombre);
 // llama a olvida() cuando el juego reescriba esa memoria.
 uint32_t texturaOriginal(const void* datos, size_t n, const void* paleta = nullptr, size_t nPaleta = 0);
 void olvida(const void* datos, size_t n);
+// Archivos que pasaron tal cual (tablas, textos, guiones). Se leen directo del paquete, sin copia ni cierre.
+const void* datos(uint32_t id, size_t& n);
 void precarga(uint32_t id); bool lista(uint32_t id); uint32_t cuantos(); uint32_t tipo(uint32_t id); const char* nombre(uint32_t id);
 
 // Dibujo 3D. camara() fija la vista; el rectangulo (0..1) permite pantalla dividida o las dos pantallas de la 3DS.

@@ -37,10 +37,10 @@ struct SubF { std::vector<VertF> v; std::vector<u32> i; Txt textura; u8 color[4]
 typedef std::vector<SubF> MallaF;
 
 // disco.cpp
-struct Ficha { Txt ruta; u64 off, tam; Txt disco; };
+struct Ficha { Txt ruta; u64 off, tam; Txt disco; bool cambio = false; };
 struct Fuente { Txt sistema, id, titulo, origen, ejecutable; std::vector<Ficha> fichas; u32 sector = 2048, salto = 0; Txt imagen;
   Bytes leer(const Ficha&, u64 max = ~0ull) const; const Ficha* busca(const Txt& ruta) const; };
-Fuente abrir(const Txt& ruta);
+Fuente abrir(const Txt& ruta); void encima(Fuente&, const Txt& carpeta);
 Bytes leerDisco(const Txt& ruta); void escribir(const Txt& ruta, const Bytes&);
 Txt minus(Txt); Txt extension(const Txt&);
 // contenedores.cpp
@@ -68,7 +68,8 @@ int analizar(const Fuente&, const Txt& salidaJson);
 struct Paquete { struct E { Entrada e; Txt nombre; Bytes d; }; std::vector<E> es; void escribe(const Txt& ruta); };
 struct Perfil { const char* nombre; u32 texMax; u32 hzMax; bool lod; };
 extern const Perfil PERFILES[3];
-int cocinar(const Fuente&, const Txt& salida, const Perfil&, int hilos);
+int cocinar(const Fuente&, const Txt& salida, const Perfil&, int hilos, const Txt& crudos);
+bool conFFmpeg(const Bytes&, const Txt& ext, Pcm&); // externo.cpp: MP3, OGG, ADX, AT3... si ffmpeg esta instalado
 int listar(const Txt& ruta);
 // paquete.cpp
 int empaquetar(const Txt& carpetaBin, const Txt& nombre, const Txt& titulo, const Txt& salida, const Txt& datos);

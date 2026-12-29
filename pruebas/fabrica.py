@@ -152,3 +152,10 @@ if __name__ == '__main__':
     esc('wii/DATA/sys/boot.bin', boot('RTSE01', 'Prueba Wii', True)); esc('wii/DATA/sys/main.dol', dol()); esc('wii/DATA/files/nivel.szs', arc); esc('wii/DATA/files/tono.dsp', dsp())
     esc('gc.iso', gcm({'x.tpl': tpl(14, 64, 64, cmpr(64, 64)), 'tono.dsp': dsp(), 'nivel.szs': arc})); esc('ci8.pal', pal); esc('ci8.raw', c8)
     t = {'ico.ctpk': ctpk('icono', 64, 64, 3, pica565(64, 64)), 'menu.szs': yaz0(sarc({'fondo.bclim': bclim(60, 50, pica565(64, 64))}))}; esc('n3ds.3ds', cci(t)); esc('cifrado.3ds', cci(t, True)); esc('png/x.png', png(64, 64))
+    # carpeta estilo PC: IMG + DIR, IMG con indice dentro, banco SDT + RAW, tablas y cambios del usuario
+    A = {'toro.dff': dff('piel'), 'toro.txd': txd_ps2('piel', 64, 64)}; di = b''; im = b''
+    for n, d in A.items(): d += b'\0'*(-len(d) % 2048); di += S('<II', len(im)//2048, len(d)//2048) + n.encode().ljust(24, b'\0'); im += d
+    esc('pc/models/GTA.IMG', im); esc('pc/models/gta.dir', di)
+    d = tim2(64, 64); d += b'\0'*(-len(d) % 2048); esc('pc/models/v2.img', (b'VER2' + S('<I', 1) + S('<IHH', 1, len(d)//2048, 0) + b'flecha.tm2'.ljust(24, b'\0')).ljust(2048, b'\0') + d)
+    pcm = b''.join(S('<h', 9000 if k//20 % 2 else -9000) for k in range(4000)); esc('pc/audio/sfx.sdt', S('<IIIII', 0, 8000, 22050, 0, 0) + S('<IIIII', 8000, 9999999, 22050, 0, 0)); esc('pc/audio/sfx.raw', pcm)
+    esc('pc/data/autos.cfg', b'LANDSTAL 1700.0\n'); esc('pc/.git/x.cfg', b'no'); esc('cambios/data/AUTOS.CFG', b'LANDSTAL 900.0\n'); esc('cambios/models/v2.img/flecha.png', png(256, 256)); esc('origen.raw', bytes(i*9 for i in idx(64, 64))); esc('origen.pal', paleta(256, True))

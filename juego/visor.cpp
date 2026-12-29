@@ -7,7 +7,7 @@
 static std::vector<uint32_t> tex, mal, aud; static int modo = 0, sel = 0, n = 200, voz = 0; static float ang = 0, dist = 3;
 bool juego_inicia(int argc, char** argv) {
   for (int i = 1; i + 1 < argc; i++) if (!strcmp(argv[i], "--modo")) modo = atoi(argv[i + 1]); else if (!strcmp(argv[i], "--sel")) sel = atoi(argv[i + 1]);
-  for (uint32_t i = 1; i <= bz::cuantos(); i++) (bz::tipo(i) == 1 ? tex : bz::tipo(i) == 2 ? mal : aud).push_back(i);
+  for (uint32_t i = 1; i <= bz::cuantos(); i++) { int t = bz::tipo(i); if (t < 4) (t == 1 ? tex : t == 2 ? mal : aud).push_back(i); }
   printf("[visor] %zu texturas, %zu mallas, %zu audios\n", tex.size(), mal.size(), aud.size()); bz::fondo(.08f, .11f, .14f); bz::luz(.4f, .8f, .6f, .45f, .75f); return true;
 }
 static int lim(int v, size_t t) { return t ? (v % (int)t + (int)t) % (int)t : 0; }
