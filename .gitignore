@@ -1,0 +1,12 @@
+build/
+salida/
+*.biz
+*.iso
+*.bin
+*.3ds
+*.cci
+*.cia
+*.cxi
+*.zip
+hang.txt
+log.txt
